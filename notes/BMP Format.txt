@@ -1,0 +1,49 @@
+BMP Format:
+
+File header identifies the file and records the offset of the pixel array:
+
+    Bytes		Description
+    0-1		    header field, must be "BM" (42 4d)
+    2-5		    size of the bmp file in bytes
+    6-7		    reserved; must be zero
+    8-9		    reserved; must be zero
+    10-13		hexadecimal byte offset (i.e. starting address of the image data)
+
+DIB header records the image's dimensions, color depth, compression method and related properties:
+
+    Bytes		Description
+    14-17		size of the header in bytes
+    18-21		bitmap width in pixels (signed integer, required to be positive)
+    22-25		bitmap height in pixels (signed integer, must not be 0)
+    26-27		number of color planes (must be 1)
+    28-29		number of bits per pixel (i.e color depth)
+    30-33		compression method
+    34-37		image data size (size of raw bitmap data)
+    38-41		intended horizontal resolution in pixels per meter (signed integer)
+    42-45		intended vertical resolution in pixels per meter (signed integer)
+    46-49		number of color table entries used by the bitmap
+    50-53		number of color table entries considered important for display (or 0 if all are)
+
+Pixel array contains bytes in BGR order, padded to a multiple of four bytes for each image row, rows stored bottom-up (last image row first).
+
+
+Example file header:
+assets/snail.bmp
+
+Description	    Bytes		    Value
+header field	42 4d		    BM
+size in bytes	02 29 01 00	    76034 ~ 75 kB (little-endian 02 29 01 00 = hex 12902 = dec 76034)
+reserved		00 00		    0
+reserved		00 00		    0
+byte offset	    36 00 00 00	    54
+header size	    28 00 00 00	    40
+px width		c1 00 00 00	    193
+px height		83 00 00 00	    131
+color planes	01 00		    1
+bits per px	    18 00		    24
+compression	    00 00 00 00	    0
+image size	    cc 28 01 00	    75980 (little-endian cc 28 01 00 = hex 128cc = dec 75980)
+hori. res.		00 00 00 00	    0
+vert. res.		00 00 00 00	    0
+# col. entr.	00 00 00 00	    0
+# imp. entr.	00 00 00 00	    0
