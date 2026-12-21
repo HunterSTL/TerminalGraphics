@@ -1,12 +1,14 @@
-from bitmap_image import BitmapImage
-from pixel_buffer import PixelBuffer
-from terminal_view import TerminalView
+from scene import Scene
+from model.bitmap_image import BitmapImage
+from model.sprite import Sprite
+from model.pixel_buffer import PixelBuffer
+from terminal_view import render_to_terminal
 
 def draw_spectrum(
     width: int,
     height: int
 ) -> None:
-    buffer = PixelBuffer.from_dimensions(width, height)
+    pixel_buffer = PixelBuffer.from_dimensions(width, height)
 
     start_r, start_g, start_b = (255, 0, 0)
     end_r, end_g, end_b = (0, 0, 255)
@@ -19,19 +21,32 @@ def draw_spectrum(
             r = int(end_r * x_ratio + start_r * (1 - x_ratio) + r3 * y_ratio)
             g = int(end_g * x_ratio + start_g * (1 - x_ratio) + g3 * y_ratio)
             b = int(end_b * x_ratio + start_b * (1 - x_ratio) + b3 * y_ratio)
-            buffer.set(x, y, (r, g, b))
+            pixel_buffer.set(x, y, (r, g, b))
 
-    view = TerminalView(buffer)
-    view.render()
+    render_to_terminal(pixel_buffer)
 
 def draw_bitmap(
     file_path: str
 ) -> None:
-    bitmap = BitmapImage.from_file(file_path)
-    buffer = PixelBuffer(pixel_array=bitmap.to_pixel_array())
-    view = TerminalView(buffer)
-    view.render()
+    bitmap_image = BitmapImage.from_file(file_path)
+    pixel_buffer = PixelBuffer(pixel_array=bitmap_image.to_pixel_array())
+    render_to_terminal(pixel_buffer)
+
+def draw_sprite(
+) -> None:
+    background_image = BitmapImage.from_file("assets/10x10_grid.bmp")
+    sprite_image = BitmapImage.from_file("assets/triangle.bmp")
+    sprite = Sprite(sprite_image.to_pixel_dictionary(key_color=(255, 255, 255)))
+
+    pixel_buffer = PixelBuffer(pixel_array=background_image.to_pixel_array())
+    scene = Scene(background_pixel_buffer=pixel_buffer)
+    placement_id = scene.add_sprite(sprite, 0, 0)
+    render_to_terminal(scene.pixel_buffer)
+
+    scene.move_sprite(placement_id, 1, 0)
+    render_to_terminal(scene.pixel_buffer)
 
 if __name__ == "__main__":
-    #draw_spectrum(100, 100)
-    draw_bitmap(file_path="assets/snail.bmp")
+    draw_spectrum(50, 50)
+    #draw_bitmap(file_path="assets/snail.bmp")
+    draw_sprite()

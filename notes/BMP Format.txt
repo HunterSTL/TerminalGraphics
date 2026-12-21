@@ -1,13 +1,13 @@
 BMP Format:
 
-File header identifies the file and records the offset of the pixel array:
+File header identifies the file and records the starting address of the image data
 
     Bytes		Description
     0-1		    header field, must be "BM" (42 4d)
     2-5		    size of the bmp file in bytes
     6-7		    reserved; must be zero
     8-9		    reserved; must be zero
-    10-13		hexadecimal byte offset (i.e. starting address of the image data)
+    10-13		byte offset (i.e. starting address of the image data)
 
 DIB header records the image's dimensions, color depth, compression method and related properties:
 
