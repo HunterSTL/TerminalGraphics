@@ -1,3 +1,4 @@
+from enum import Enum, auto
 from model.pixel_buffer import PixelBuffer
 
 ANSI_RESET_SEQUENCE = "\033[49m" + "\033[39m"   #bg and fg reset sequence
@@ -18,27 +19,77 @@ def rgb_ansi_fg(
     """Return the ANSI escape sequence to set the terminal foreground to the given RGB color."""
     return f"\033[38;2;{r};{g};{b}m"
 
-def render_to_terminal(
-    pixel_buffer: PixelBuffer
-) -> None:
-    """
-    Converts the RGB values of the pixel buffer into colored characters that get printed to the terminal.
 
-    Two vertical pixels in the buffer are combined into one half block (below) character to double the vertical resolution.
-    The background of the character uses the top pixels color.
-    The foreground of the character uses the color of the pixel below.
-    """
-    rows = []
-    for y in range(0, pixel_buffer.height, 2):
-        row = ""
-        for x in range(pixel_buffer.width):
-            color = pixel_buffer.get(x, y)
+class RenderingMode(Enum):
+    HALF_BLOCK = auto()
+    DOUBLE_WIDTH = auto()
 
-            if y + 1 < pixel_buffer.height:
-                color_below = pixel_buffer.get(x, y + 1)
-            else:
-                color_below = color
 
-            row += rgb_ansi_bg(*color) + rgb_ansi_fg(*color_below) + "▄" + ANSI_RESET_SEQUENCE
-        rows.append(row)
-    print("\n".join(rows))
+class TerminalView:
+    """Renders pixel buffers in the terminal using a configurable rendering mode."""
+    def __init__(
+        self
+    ) -> None:
+        self._rendering_mode = RenderingMode.HALF_BLOCK
+
+    def set_mode(
+        self,
+        rendering_mode: RenderingMode
+    ) -> None:
+        """Set the rendering mode used for subsequent frames."""
+        self._rendering_mode = rendering_mode
+
+    def render(
+        self,
+        pixel_buffer: PixelBuffer
+    ) -> None:
+        """Render the given pixel buffer using the currently selected mode."""
+        match self._rendering_mode:
+            case RenderingMode.HALF_BLOCK:
+                self._render_half_block(pixel_buffer)
+            case RenderingMode.DOUBLE_WIDTH:
+                self._render_double_character(pixel_buffer)
+
+    @staticmethod
+    def _render_half_block(
+        pixel_buffer: PixelBuffer
+    ) -> None:
+        """
+        Converts the RGB values of the pixel buffer into colored characters that get printed to the terminal.
+
+        Two vertical pixels in the buffer are combined into one half block (below) character to double the vertical resolution.
+        The background of the character uses the top pixels color.
+        The foreground of the character uses the color of the pixel below.
+        """
+        rows = []
+        for y in range(0, pixel_buffer.height, 2):
+            row = ""
+            for x in range(pixel_buffer.width):
+                color = pixel_buffer.get(x, y)
+
+                if y + 1 < pixel_buffer.height:
+                    color_below = pixel_buffer.get(x, y + 1)
+                else:
+                    color_below = color
+
+                row += rgb_ansi_bg(*color) + rgb_ansi_fg(*color_below) + "▄" + ANSI_RESET_SEQUENCE
+            rows.append(row)
+        print("\n".join(rows))
+
+    @staticmethod
+    def _render_double_character(
+        pixel_buffer: PixelBuffer
+    ) -> None:
+        """
+        Converts the RGB values of the pixel buffer into colored characters that get printed to the terminal.
+
+        Each pixels in the buffer is combined into two whitespace characters to preserve the aspect ratio.
+        """
+        rows = []
+        for y in range(pixel_buffer.height):
+            row = ""
+            for x in range(pixel_buffer.width):
+                color = pixel_buffer.get(x, y)
+                row += rgb_ansi_bg(*color) + "  " + ANSI_RESET_SEQUENCE
+            rows.append(row)
+        print("\n".join(rows))
