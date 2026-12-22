@@ -1,0 +1,12 @@
+Grouping resets:
+    Instead of resetting the color after each half-block character only reset once after the entire frame.
+    Reset might be necessary at the end of each row to avoid coloring the terminal outside the intended area.
+
+Grouping color changes:
+    Instead of unconditionally setting bg and fg color for each character only set if the colors actually change.
+
+Incremental rendering:
+    Instead of redrawing every terminal cell, only update cells which changed.
+
+Dirty regions:
+    Tracking which regions changed. Moving a sprite affects only its previous and current bounding box.

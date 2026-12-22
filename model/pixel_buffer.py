@@ -59,3 +59,24 @@ class PixelBuffer:
         self
     ) -> None:
         self.pixel_array = PixelBuffer.from_dimensions(self.width, self.height).pixel_array
+
+    def scale(
+        self,
+        factor: float
+    ) -> "PixelBuffer":
+        if not factor > 0.0:
+            raise ValueError(f"PixelBuffer - scaling failed: invalid scale factor \"{factor}\" (must be positive)")
+
+        scaled_width = round(self.width * factor)
+        scaled_height = round(self.height * factor)
+
+        pixel_array = []
+        for row_index in range(scaled_height):
+            pixel_row = []
+            for column_index in range(scaled_width):
+                source_row_index = int((row_index + 0.5) * self.height / scaled_height)
+                source_column_index = int((column_index + 0.5) * self.width / scaled_width)
+                color = self.pixel_array[source_row_index][source_column_index]
+                pixel_row.append(color)
+            pixel_array.append(pixel_row)
+        return PixelBuffer(pixel_array)

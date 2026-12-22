@@ -32,6 +32,14 @@ def draw_bitmap(
     pixel_buffer = PixelBuffer(pixel_array=bitmap_image.to_pixel_array())
     render_to_terminal(pixel_buffer)
 
+def draw_scaled_bitmap(
+    file_path: str,
+    scale_factor: float
+) -> None:
+    bitmap_image = BitmapImage.from_file(file_path)
+    pixel_buffer = PixelBuffer(pixel_array=bitmap_image.to_pixel_array())
+    render_to_terminal(pixel_buffer.scale(scale_factor))
+
 def draw_sprite(
 ) -> None:
     background_image = BitmapImage.from_file("assets/10x10_grid.bmp")
@@ -47,6 +55,7 @@ def draw_sprite(
     render_to_terminal(scene.pixel_buffer)
 
 if __name__ == "__main__":
-    draw_spectrum(50, 50)
-    #draw_bitmap(file_path="assets/snail.bmp")
-    draw_sprite()
+    #draw_spectrum(50, 50)
+    draw_bitmap(file_path="assets/snail.bmp")
+    draw_scaled_bitmap(file_path="assets/snail.bmp", scale_factor=0.5)
+    #draw_sprite()
