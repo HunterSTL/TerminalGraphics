@@ -1,4 +1,3 @@
-from copy import deepcopy
 from model.sprite import Sprite, SpritePlacement
 from model.pixel_buffer import PixelBuffer
 
@@ -17,7 +16,8 @@ class Scene:
         self._sprite_placements_by_id: dict[int, SpritePlacement] = {}
         self._last_sprite_placement_id: int = -1
 
-        self.pixel_buffer: PixelBuffer = deepcopy(self._background_pixel_buffer)
+        pixel_array = [row.copy() for row in self._background_pixel_buffer.pixel_array]
+        self.pixel_buffer: PixelBuffer = PixelBuffer(pixel_array)
 
     def set_background(
         self,
@@ -64,12 +64,15 @@ class Scene:
     def _compose(
         self
     ) -> None:
-        self.pixel_buffer = deepcopy(self._background_pixel_buffer)
+        pixel_array = [row.copy() for row in self._background_pixel_buffer.pixel_array]
+        self.pixel_buffer = PixelBuffer(pixel_array)
+        width = self.pixel_buffer.width
+        height = self.pixel_buffer.height
 
         for sprite_placement in self._sprite_placements_by_id.values():
             for coordinates, color in sprite_placement.sprite.pixel_dictionary.items():
                 x = sprite_placement.x + coordinates[0]
                 y = sprite_placement.y + coordinates[1]
 
-                if 0 <= x < self.pixel_buffer.width and 0 <= y < self.pixel_buffer.height:
+                if 0 <= x < width and 0 <= y < height:
                     self.pixel_buffer.set(x, y, color)
