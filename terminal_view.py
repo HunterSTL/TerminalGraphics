@@ -1,23 +1,11 @@
 from enum import Enum, auto
+
+from ansi_utilities import (
+    ANSI_RESET_COLOR,
+    ansi_set_bg,
+    ansi_set_fg
+)
 from model.pixel_buffer import PixelBuffer
-
-ANSI_RESET_SEQUENCE = "\033[49m" + "\033[39m"   #bg and fg reset sequence
-
-def rgb_ansi_bg(
-    r: int,
-    g: int,
-    b: int
-) -> str:
-    """Return the ANSI escape sequence to set the terminal background to the given RGB color."""
-    return f"\033[48;2;{r};{g};{b}m"
-
-def rgb_ansi_fg(
-    r: int,
-    g: int,
-    b: int
-) -> str:
-    """Return the ANSI escape sequence to set the terminal foreground to the given RGB color."""
-    return f"\033[38;2;{r};{g};{b}m"
 
 
 class RenderingMode(Enum):
@@ -78,14 +66,14 @@ class TerminalView:
 
                 character = "▄"
                 if color != current_bg:
-                    character = rgb_ansi_bg(*color) + character
+                    character = ansi_set_bg(*color) + character
                     current_bg = color
                 if color_below != current_fg:
-                    character = rgb_ansi_fg(*color_below) + character
+                    character = ansi_set_fg(*color_below) + character
                     current_fg = color_below
 
                 characters.append(character)
-            rows.append("".join(characters) + ANSI_RESET_SEQUENCE)
+            rows.append("".join(characters) + ANSI_RESET_COLOR)
         print("\n".join(rows))
 
     @staticmethod
@@ -108,9 +96,9 @@ class TerminalView:
 
                 character = "  "
                 if color != current_bg:
-                    character = rgb_ansi_bg(*color) + character
+                    character = ansi_set_bg(*color) + character
                     current_bg = color
 
-                characters.append(rgb_ansi_bg(*color) + "  ")
-            rows.append("".join(characters) + ANSI_RESET_SEQUENCE)
+                characters.append(ansi_set_bg(*color) + "  ")
+            rows.append("".join(characters) + ANSI_RESET_COLOR)
         print("\n".join(rows))
