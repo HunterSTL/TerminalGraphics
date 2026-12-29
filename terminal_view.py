@@ -2,13 +2,16 @@ from enum import Enum, auto
 
 from ansi_utilities import (
     ANSI_RESET_COLOR,
+    ANSI_RESET_CURSOR,
     ansi_set_bg,
-    ansi_set_fg
+    ansi_set_fg,
+    ansi_move_cursor_to
 )
 from model.pixel_buffer import PixelBuffer
 
 
 class RenderingMode(Enum):
+    """Defines supported rendering modes for TerminalView."""
     HALF_BLOCK = auto()
     DOUBLE_WIDTH = auto()
 
@@ -18,28 +21,39 @@ class TerminalView:
     def __init__(
         self
     ) -> None:
-        self._rendering_mode = RenderingMode.HALF_BLOCK
+        self._rendering_mode: RenderingMode = RenderingMode.HALF_BLOCK
+        self._old_pixel_buffer: PixelBuffer | None = None
 
     def set_mode(
         self,
         rendering_mode: RenderingMode
     ) -> None:
         """Set the rendering mode used for subsequent frames."""
+        if rendering_mode == self._rendering_mode:
+            return
+
         self._rendering_mode = rendering_mode
+        self._old_pixel_buffer = None
 
     def render(
         self,
         pixel_buffer: PixelBuffer
     ) -> None:
-        """Render the given pixel buffer using the currently selected mode."""
+        """Render the given pixel buffer using the current rendering mode."""
+        if self._old_pixel_buffer is not None:
+            if pixel_buffer.width != self._old_pixel_buffer.width or pixel_buffer.height != self._old_pixel_buffer.height:
+                self._old_pixel_buffer = None
+
         match self._rendering_mode:
             case RenderingMode.HALF_BLOCK:
                 self._render_half_block(pixel_buffer)
             case RenderingMode.DOUBLE_WIDTH:
                 self._render_double_character(pixel_buffer)
 
-    @staticmethod
+        self._old_pixel_buffer = pixel_buffer
+
     def _render_half_block(
+        self,
         pixel_buffer: PixelBuffer
     ) -> None:
         """
@@ -51,54 +65,102 @@ class TerminalView:
         """
         width = pixel_buffer.width
         height = pixel_buffer.height
-        rows = []
-        for y in range(0, height, 2):
-            current_bg = None
-            current_fg = None
-            characters = []
-            for x in range(width):
-                color = pixel_buffer.get(x, y)
 
-                if y + 1 < height:
-                    color_below = pixel_buffer.get(x, y + 1)
+        if self._old_pixel_buffer is None:
+            rows = []
+            for y in range(0, height, 2):
+                current_bg = None
+                current_fg = None
+
+                characters = []
+                for x in range(width):
+                    color = pixel_buffer.get(x, y)
+
+                    if y + 1 < height:
+                        color_below = pixel_buffer.get(x, y + 1)
+                    else:
+                        color_below = color
+
+                    character = "▄"
+                    if color != current_bg:
+                        character = ansi_set_bg(*color) + character
+                        current_bg = color
+                    if color_below != current_fg:
+                        character = ansi_set_fg(*color_below) + character
+                        current_fg = color_below
+
+                    characters.append(character)
+                rows.append("".join(characters) + ANSI_RESET_COLOR)
+            print(ANSI_RESET_CURSOR + "\n".join(rows), end="", flush=True)
+        else:
+            changed_pixels = self._get_changed_pixels(pixel_buffer)
+            updates = []
+            for coordinates, color in changed_pixels.items():
+                column, row = coordinates
+
+                if row % 2 == 0:
+                    color_below = pixel_buffer.get(column, row + 1) if row + 1 < height else color
+                    character = ansi_set_bg(*color) + ansi_set_fg(*color_below) + "▄"
+                elif (column, row - 1) in changed_pixels:
+                    continue    #prevents redundant updates if the pixel above also changed
                 else:
-                    color_below = color
+                    color_above = pixel_buffer.get(column, row - 1)
+                    character = ansi_set_bg(*color_above) + ansi_set_fg(*color) + "▄"
 
-                character = "▄"
-                if color != current_bg:
-                    character = ansi_set_bg(*color) + character
-                    current_bg = color
-                if color_below != current_fg:
-                    character = ansi_set_fg(*color_below) + character
-                    current_fg = color_below
+                updates.append(ansi_move_cursor_to(row // 2, column) + character)
+            print("".join(updates) + ANSI_RESET_COLOR, end="", flush=True)
 
-                characters.append(character)
-            rows.append("".join(characters) + ANSI_RESET_COLOR)
-        print("\n".join(rows))
-
-    @staticmethod
     def _render_double_character(
+        self,
         pixel_buffer: PixelBuffer
     ) -> None:
         """
         Convert the RGB values of the pixel buffer into colored characters that get printed to the terminal.
 
-        Each pixels in the buffer is combined into two whitespace characters to preserve the aspect ratio.
+        Each pixel in the buffer is combined into two whitespace characters to preserve the aspect ratio.
         """
         width = pixel_buffer.width
         height = pixel_buffer.height
-        rows = []
+
+        if self._old_pixel_buffer is None:
+            rows = []
+            for y in range(height):
+                current_bg = None
+                characters = []
+                for x in range(width):
+                    color = pixel_buffer.get(x, y)
+
+                    character = "  "
+                    if color != current_bg:
+                        character = ansi_set_bg(*color) + character
+                        current_bg = color
+
+                    characters.append(character)
+                rows.append("".join(characters) + ANSI_RESET_COLOR)
+            print(ANSI_RESET_CURSOR + "\n".join(rows), end="", flush=True)
+        else:
+            changed_pixels = self._get_changed_pixels(pixel_buffer)
+            updates = []
+            for coordinates, color in changed_pixels.items():
+                column, row = coordinates
+                character = ansi_set_bg(*color) + "  "
+                updates.append(ansi_move_cursor_to(row, column * 2) + character)
+            print("".join(updates) + ANSI_RESET_COLOR, end="", flush=True)
+
+    def _get_changed_pixels(
+        self,
+        pixel_buffer: PixelBuffer
+    ) -> dict[tuple[int, int], tuple[int, int, int]]:
+        """Compare the current frame with the previous one and return a dictionary of pixel coordinates and their new color for every changed pixel."""
+        width = pixel_buffer.width
+        height = pixel_buffer.height
+
+        changed_pixels = {}
         for y in range(height):
-            current_bg = None
-            characters = []
             for x in range(width):
                 color = pixel_buffer.get(x, y)
-
-                character = "  "
-                if color != current_bg:
-                    character = ansi_set_bg(*color) + character
-                    current_bg = color
-
-                characters.append(ansi_set_bg(*color) + "  ")
-            rows.append("".join(characters) + ANSI_RESET_COLOR)
-        print("\n".join(rows))
+                old_color = self._old_pixel_buffer.get(x, y)
+ 
+                if color != old_color:
+                    changed_pixels[(x, y)] = color
+        return changed_pixels

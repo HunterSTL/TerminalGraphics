@@ -1,5 +1,0 @@
-Incremental rendering:
-    Instead of redrawing every terminal cell, only update cells which changed.
-
-Dirty regions:
-    Tracking which regions changed. Moving a sprite affects only its previous and current bounding box.
