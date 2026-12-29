@@ -1,5 +1,5 @@
-from scene import Scene
 from model.bitmap_image import BitmapImage
+from model.scene import Scene
 from model.sprite import Sprite
 from model.pixel_buffer import PixelBuffer
 from terminal_view import TerminalView, RenderingMode
