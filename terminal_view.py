@@ -1,4 +1,5 @@
 from enum import Enum, auto
+from shutil import get_terminal_size
 
 from ansi_utilities import (
     ANSI_RESET_COLOR,
@@ -43,6 +44,8 @@ class TerminalView:
         if self._old_pixel_buffer is not None:
             if pixel_buffer.width != self._old_pixel_buffer.width or pixel_buffer.height != self._old_pixel_buffer.height:
                 self._old_pixel_buffer = None
+
+        self._validate_terminal_size(pixel_buffer)
 
         match self._rendering_mode:
             case RenderingMode.HALF_BLOCK:
@@ -160,7 +163,25 @@ class TerminalView:
             for x in range(width):
                 color = pixel_buffer.get(x, y)
                 old_color = self._old_pixel_buffer.get(x, y)
- 
+
                 if color != old_color:
                     changed_pixels[(x, y)] = color
         return changed_pixels
+
+    def _validate_terminal_size(
+        self,
+        pixel_buffer: PixelBuffer
+    ) -> None:
+        """Ensure the terminal viewport is large enough to render the given pixel buffer."""
+        columns, rows = get_terminal_size()
+
+        match self._rendering_mode:
+            case RenderingMode.HALF_BLOCK:
+                required_columns = pixel_buffer.width
+                required_rows = (pixel_buffer.height + 1) // 2
+            case RenderingMode.DOUBLE_WIDTH:
+                required_columns = pixel_buffer.width * 2
+                required_rows = pixel_buffer.height
+
+        if required_columns > columns or required_rows > rows:
+            raise ValueError(f"TerminalView - terminal size validation failed: Terminal viewport too small (required: {required_columns}x{required_rows}, available: {columns}x{rows})")
