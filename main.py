@@ -9,7 +9,6 @@ def draw_spectrum(
     height: int
 ) -> None:
     pixel_buffer = PixelBuffer.from_dimensions(width, height)
-    view = TerminalView()
 
     start_r, start_g, start_b = (255, 0, 0)
     end_r, end_g, end_b = (0, 0, 255)
@@ -24,15 +23,19 @@ def draw_spectrum(
             b = int(end_b * x_ratio + start_b * (1 - x_ratio) + b3 * y_ratio)
             pixel_buffer.set(x, y, (r, g, b))
 
-    view.render(pixel_buffer)
+    with TerminalView() as view:
+        view.render(pixel_buffer)
+        input("\nPress Enter to continue...")
 
 def draw_bitmap(
     file_path: str
 ) -> None:
     bitmap_image = BitmapImage.from_file(file_path)
     pixel_buffer = PixelBuffer(pixel_array=bitmap_image.to_pixel_array())
-    view = TerminalView()
-    view.render(pixel_buffer)
+
+    with TerminalView() as view:
+        view.render(pixel_buffer)
+        input("\nPress Enter to continue...")
 
 def draw_scaled_bitmap(
     file_path: str,
@@ -41,9 +44,11 @@ def draw_scaled_bitmap(
 ) -> None:
     bitmap_image = BitmapImage.from_file(file_path)
     pixel_buffer = PixelBuffer(pixel_array=bitmap_image.to_pixel_array())
-    view = TerminalView()
-    view.set_mode(rendering_mode)
-    view.render(pixel_buffer.scale(scale_factor))
+
+    with TerminalView() as view:
+        view.set_mode(rendering_mode)
+        view.render(pixel_buffer.scale(scale_factor))
+        input("\nPress Enter to continue...")
 
 def draw_sprite(
 ) -> None:
@@ -53,16 +58,16 @@ def draw_sprite(
 
     pixel_buffer = PixelBuffer(pixel_array=background_image.to_pixel_array())
     scene = Scene(background_pixel_buffer=pixel_buffer)
-    view = TerminalView()
-
     placement_id = scene.add_sprite(sprite, 0, 0)
-    view.render(scene.pixel_buffer)
 
-    scene.move_sprite(placement_id, 1, 0)
-    view.render(scene.pixel_buffer)
+    with TerminalView() as view:
+        view.render(scene.pixel_buffer)
+        scene.move_sprite(placement_id, 1, 0)
+        view.render(scene.pixel_buffer)
+        input("\nPress Enter to continue...")
 
 if __name__ == "__main__":
-    #draw_spectrum(50, 50)
-    #draw_bitmap(file_path="assets/snail.bmp")
+    draw_spectrum(50, 50)
+    draw_bitmap(file_path="assets/snail.bmp")
     draw_scaled_bitmap(file_path="assets/snail.bmp", scale_factor=0.5, rendering_mode=RenderingMode.DOUBLE_WIDTH)
-    #draw_sprite()
+    draw_sprite()

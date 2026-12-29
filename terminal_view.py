@@ -4,6 +4,11 @@ from shutil import get_terminal_size
 from ansi_utilities import (
     ANSI_RESET_COLOR,
     ANSI_RESET_CURSOR,
+    ANSI_ENABLE_CURSOR,
+    ANSI_DISABLE_CURSOR,
+    ANSI_ENABLE_ALTERNATIVE_SCREEN,
+    ANSI_DISABLE_ALTERNATIVE_SCREEN,
+    ANSI_RESET_FORMATTING,
     ansi_set_bg,
     ansi_set_fg,
     ansi_move_cursor_to
@@ -24,6 +29,35 @@ class TerminalView:
     ) -> None:
         self._rendering_mode: RenderingMode = RenderingMode.HALF_BLOCK
         self._old_pixel_buffer: PixelBuffer | None = None
+
+    def __enter__(
+        self
+    ) -> "TerminalView":
+        self.open()
+        return self
+
+    def __exit__(
+        self,
+        exc_type: object | None,
+        exc_val: object | None,
+        exc_tb: object | None
+    ) -> bool:
+        self.close()
+        return False
+
+    def open(
+        self
+    ) -> None:
+        """Enable the alternative screen buffer for terminal output and disable the cursor."""
+        self._old_pixel_buffer = None
+        print(ANSI_ENABLE_ALTERNATIVE_SCREEN + ANSI_DISABLE_CURSOR, end="", flush=True)
+
+    def close(
+        self
+    ) -> None:
+        """Reset terminal formatting, disable the alternative screen buffer and enable the cursor."""
+        self._old_pixel_buffer = None
+        print(ANSI_RESET_FORMATTING + ANSI_ENABLE_CURSOR + ANSI_DISABLE_ALTERNATIVE_SCREEN, end="", flush=True)
 
     def set_mode(
         self,
